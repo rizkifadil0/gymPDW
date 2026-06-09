@@ -1,0 +1,96 @@
+@startuml
+title ERD Sistem Manajemen Kelas Gym
+
+
+left to right direction
+hide circle
+skinparam linetype ortho
+
+entity users {
+    * id : INT <<PK>>
+    --
+    nama : VARCHAR(100)
+    email : VARCHAR(100)
+    password : VARCHAR(255)
+    role : ENUM(member,admin)
+    created_at : TIMESTAMP
+}
+
+entity kelas {
+    * id : INT <<PK>>
+    --
+    nama_kelas : VARCHAR(100)
+    jenis_olahraga : VARCHAR(50)
+    instruktur : VARCHAR(100)
+    hari : VARCHAR(20)
+    jam_mulai : TIME
+    jam_selesai : TIME
+    kuota : INT
+    sisa_slot : INT
+    harga : INT
+    intensitas : ENUM
+    status : ENUM
+}
+
+entity keranjang {
+    * id : INT <<PK>>
+    --
+    user_id : INT <<FK>>
+    kelas_id : INT <<FK>>
+    created_at : TIMESTAMP
+}
+
+entity transaksi {
+    * id : INT <<PK>>
+    --
+    user_id : INT <<FK>>
+    total_harga : INT
+    status : ENUM
+    bukti_bayar : VARCHAR(255)
+    created_at : TIMESTAMP
+}
+
+entity detail_transaksi {
+    * id : INT <<PK>>
+    --
+    transaksi_id : INT <<FK>>
+    kelas_id : INT <<FK>>
+    harga_satuan : INT
+}
+
+entity absensi {
+    * id : INT <<PK>>
+    --
+    transaksi_id : INT <<FK>>
+    user_id : INT <<FK>>
+    kelas_id : INT <<FK>>
+    status : ENUM
+}
+
+entity rating {
+    * id : INT <<PK>>
+    --
+    user_id : INT <<FK>>
+    kelas_id : INT <<FK>>
+    instruktur : VARCHAR(100)
+    nilai : INT
+    komentar : TEXT
+    created_at : TIMESTAMP
+}
+
+
+users ||--o{ keranjang
+
+
+
+
+transaksi ||--o{ detail_transaksi
+
+
+transaksi ||--o{ keranjang
+kelas ||--o{ absensi
+
+users ||--o{ kelas
+kelas ||--o{ rating
+
+@enduml

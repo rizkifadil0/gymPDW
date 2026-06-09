@@ -1,0 +1,175 @@
+@startuml Gym
+
+skinparam classAttributeIconSize 0
+skinparam classFontStyle Bold
+skinparam classBackgroundColor #FAFAFA
+skinparam classBorderColor #555555
+skinparam arrowColor #444444
+skinparam ArrowThickness 1.2
+skinparam shadowing false
+skinparam packageBackgroundColor #EEF3FB
+skinparam packageBorderColor #7A9CC7
+skinparam packageFontStyle Bold
+skinparam linetype ortho
+
+top to bottom direction
+
+package "Entitas Pengguna" {
+
+  class Anggota {
+    - id_anggota : int
+    - nama : varchar
+    - email : varchar
+    - password : varchar
+    - poin : int
+    + register() : void
+    + login() : boolean
+    + logout() : void
+    + lihatKelas() : void
+    + bookingKelas(id_kelas : int) : void
+    + uploadPembayaran(bukti : file) : void
+    + batalBooking(id_booking : int) : void
+    + beriUlasan(id_instruktur : int, rating : int, komentar : varchar) : void
+  }
+
+  class Administrator {
+    - id_admin : int
+    - nama : varchar
+    - email : varchar
+    - password : varchar
+    - level : varchar
+    + login() : boolean
+    + logout() : void
+    + kelolaKelas() : void
+    + validasiPembayaran(id_pembayaran : int) : void
+    + cetakLaporanAbsensi(id_kelas : int) : void
+    + kelolaDataGym() : void
+  }
+
+  class Instruktur {
+    - id_instruktur : int
+    - nama : varchar
+    - email : varchar
+    - password : varchar
+    - spesialis : varchar
+    + login() : boolean
+    + logout() : void
+    + lihatPeserta(id_kelas : int) : void
+    + cetakAbsensi(id_kelas : int) : void
+  }
+}
+
+package "Entitas Kelas & Aktivitas" {
+
+  class Kelas {
+    - id_kelas : int
+    - nama_kelas : varchar
+    - kategori : varchar
+    - jadwal : datetime
+    - kuota : int
+    - harga : decimal
+    - id_instruktur : int <<FK>>
+  }
+
+  class Booking {
+    - id_booking : int
+    - id_anggota : int <<FK>>
+    - id_kelas : int <<FK>>
+    - id_pembayaran : int <<FK>>
+    - status_booking : varchar
+    - tanggal_booking : datetime
+    + batalBooking() : void
+  }
+
+  class Ulasan {
+    - id_ulasan : int
+    - id_anggota : int <<FK>>
+    - id_instruktur : int <<FK>>
+    - rating : int
+    - komentar : varchar
+    - tanggal_ulasan : datetime
+    + tambahUlasan() : void
+  }
+
+  class Absensi {
+    - id_absensi : int
+    - id_booking : int <<FK>>
+    - id_kelas : int <<FK>>
+    - tanggal : date
+    - status_hadir : varchar
+    + tandaiHadir() : void
+    + cetakLaporan() : void
+  }
+
+  class DataGym {
+    - id_gym : int
+    - nama_gym : varchar
+    - alamat : varchar
+    - no_telepon : varchar
+    - email_gym : varchar
+    - fasilitas : varchar
+    + ubahData() : void
+  }
+
+  Booking "1" --> "1" Absensi
+  Kelas "1" --> "*" Booking
+}
+
+package "Entitas Transaksi" {
+
+  class Keranjang {
+    - id_keranjang : int
+    - id_anggota : int <<FK>>
+    - tanggal : date
+    + tambahKelas(id_kelas : int) : void
+    + hapusKelas(id_kelas : int) : void
+    + hitungTotal() : decimal
+  }
+
+  class Detail_Keranjang {
+    - id_detail : int
+    - id_keranjang : int <<FK>>
+    - id_kelas : int <<FK>>
+    - subtotal : decimal
+  }
+
+  class Checkout {
+    - id_checkout : int
+    - id_keranjang : int <<FK>>
+    - id_anggota : int <<FK>>
+    - total_bayar : decimal
+    - status : varchar
+    - tanggal_checkout : datetime
+    + checkoutKelas() : void
+    + batalCheckout() : void
+  }
+
+  class Pembayaran {
+    - id_pembayaran : int
+    - id_checkout : int <<FK>>
+    - bukti_transfer : varchar
+    - status_verifikasi : varchar
+    - tanggal_bayar : datetime
+    + uploadBukti(file : varchar) : void
+  }
+
+  Keranjang "1" *-- "1..*" Detail_Keranjang
+  Keranjang "1" --> "1" Checkout
+  Checkout "1" *-- "1" Pembayaran
+}
+
+Anggota "1" --> "1..*" Keranjang
+Anggota "1" --> "*" Booking
+Anggota "1" --> "*" Ulasan
+
+Instruktur "1" --> "1..*" Kelas
+Instruktur "1" --> "*" Ulasan
+
+Detail_Keranjang "*" --> "1" Kelas
+Pembayaran "1" --> "1" Booking
+
+Administrator --> Pembayaran
+Administrator --> Kelas
+Administrator --> DataGym
+
+@enduml

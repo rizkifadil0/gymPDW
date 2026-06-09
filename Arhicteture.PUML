@@ -1,0 +1,249 @@
+@startuml FITZONE_Architecture
+!theme plain
+skinparam backgroundColor #0D0D0D
+skinparam defaultFontColor #E5E5E5
+skinparam defaultFontName Inter
+skinparam defaultFontSize 12
+
+skinparam rectangle {
+  BackgroundColor #1A1A1A
+  BorderColor #2a2a2a
+  FontColor #E5E5E5
+  RoundCorner 10
+}
+
+skinparam component {
+  BackgroundColor #1A1A1A
+  BorderColor #3B82F6
+  FontColor #E5E5E5
+}
+
+skinparam database {
+  BackgroundColor #1A1A1A
+  BorderColor #D4F900
+  FontColor #D4F900
+}
+
+skinparam node {
+  BackgroundColor #1A1A1A
+  BorderColor #2a2a2a
+  FontColor #E5E5E5
+}
+
+skinparam package {
+  BackgroundColor #111111
+  BorderColor #2a2a2a
+  FontColor #D4F900
+}
+
+' Warna legend
+' Member  → #22C55E (hijau)
+' Admin   → #EF4444 (merah)
+' Shared  → #D4F900 (kuning/volt)
+' DB      → #A78BFA (ungu)
+' Asset   → #94A3B8 (abu)
+
+title <color:#D4F900>FITZONE</color> Gym Booking System — Architecture Diagram
+
+' =====================
+' LEGEND
+' =====================
+legend top right
+  |= Warna |= Alur |
+  |<back:#22C55E>   </back>| Member flow |
+  |<back:#EF4444>   </back>| Admin flow |
+  |<back:#D4F900>   </back>| Shared / Auth |
+  |<back:#A78BFA>   </back>| Database (PDO) |
+  |<back:#94A3B8>   </back>| Assets |
+endlegend
+
+' =====================
+' ACTORS / CLIENTS
+' =====================
+package "👤 Users (Browser)" {
+  actor "<color:#22C55E>Member\n(Anggota)</color>" as MEMBER
+  actor "<color:#EF4444>Admin</color>" as ADMIN
+}
+
+' =====================
+' WEB LAYER
+' =====================
+package "🌐 Web Layer — PHP Native" {
+
+  package "Public Pages" {
+    component "[index.php]\nLanding Page" as LANDING
+    component "[register.php]\nRegister" as REGISTER
+    component "[login_member.php]\nLogin Member" as LOGIN_M
+    component "[login_admin.php]\nLogin Admin" as LOGIN_A
+    component "[logout.php]\nLogout" as LOGOUT
+  }
+
+  package "Member Pages /member" {
+    component "[katalog.php]\nKatalog Kelas\n+ Filter Intensitas" as KATALOG
+    component "[keranjang.php]\nKeranjang" as KERANJANG
+    component "[checkout.php]\nCheckout\n(buat transaksi)" as CHECKOUT
+    component "[upload_bukti.php]\nUpload Bukti\nPembayaran" as UPLOAD
+    component "[riwayat.php]\nRiwayat Booking" as RIWAYAT
+    component "[rating.php]\nRating & Ulasan" as RATING
+  }
+
+  package "Admin Pages /admin" {
+    component "[dashboard.php]\nDashboard\nStatistik" as DASHBOARD
+    component "[validasi.php]\nValidasi\nPembayaran" as VALIDASI
+    component "[absensi.php]\nLaporan\nAbsensi" as ABSENSI
+    component "[kelas/index.php]\nManajemen\nKelas" as KELAS_MGMT
+    component "[kelas/tambah.php]\nTambah Kelas" as KELAS_ADD
+    component "[kelas/edit.php]\nEdit Kelas" as KELAS_EDIT
+    component "[kelas/hapus.php]\nHapus Kelas" as KELAS_DEL
+  }
+
+  package "REST API /api" {
+    component "[cart_add.php]\nPOST add to cart" as API_CART_ADD
+    component "[cart_remove.php]\nPOST remove cart" as API_CART_REM
+    component "[cancel_booking.php]\nPOST cancel booking" as API_CANCEL
+  }
+
+  package "Shared Includes /includes" {
+    component "[auth.php]\nSession Guard\nCSRF Token\nRole Check" as AUTH
+    component "[header.php]\nNavbar + Flash\nMessage" as HEADER
+    component "[footer.php]\nFooter" as FOOTER
+  }
+
+  package "Config /config" {
+    component "[database.php]\nPDO Connection\ngym_booking DB" as DB_CONFIG
+  }
+}
+
+' =====================
+' ASSET LAYER
+' =====================
+package "📦 Static Assets /assets" {
+  component "[style.css]\nTailwind CSS\nCustom Styles" as CSS
+  component "[main.js]\nAJAX Cart\nFilter Logic\nUI Events" as JS
+  component "[/images]\ngym.png, yoga.png,\nzumba.png, muay_thai.png\npilates.png, spinning.png" as IMAGES
+  component "[/uploads]\nBukti Pembayaran\n(runtime)" as UPLOADS_DIR
+}
+
+' =====================
+' DATABASE LAYER
+' =====================
+database "🗄️ MySQL — gym_booking" {
+  component "users\n(member | admin)" as DB_USERS
+  component "kelas\n(aktif | nonaktif)" as DB_KELAS
+  component "keranjang\n(cart)" as DB_CART
+  component "transaksi\n(pending|tervalidasi|ditolak)" as DB_TRX
+  component "detail_transaksi" as DB_DETAIL
+  component "absensi\n(hadir|tidak_hadir)" as DB_ABSENSI
+  component "rating\n(1-5 bintang)" as DB_RATING
+}
+
+' =====================
+' MEMBER FLOW — HIJAU #22C55E
+' =====================
+MEMBER -[#22C55E]-> LANDING
+MEMBER -[#22C55E]-> REGISTER
+MEMBER -[#22C55E]-> LOGIN_M
+MEMBER -[#22C55E]-> KATALOG
+MEMBER -[#22C55E]-> KERANJANG
+MEMBER -[#22C55E]-> CHECKOUT
+MEMBER -[#22C55E]-> UPLOAD
+MEMBER -[#22C55E]-> RIWAYAT
+MEMBER -[#22C55E]-> RATING
+
+' Member AJAX calls — hijau
+KATALOG -[#22C55E]-> API_CART_ADD : AJAX POST
+KERANJANG -[#22C55E]-> API_CART_REM : AJAX POST
+RIWAYAT -[#22C55E]-> API_CANCEL : AJAX POST
+
+' Member → DB — hijau
+KATALOG -[#22C55E]-> DB_KELAS : SELECT aktif + avg rating
+API_CART_ADD -[#22C55E]-> DB_CART : INSERT
+API_CART_REM -[#22C55E]-> DB_CART : DELETE
+CHECKOUT -[#22C55E]-> DB_TRX : INSERT transaksi
+CHECKOUT -[#22C55E]-> DB_DETAIL : INSERT detail
+CHECKOUT -[#22C55E]-> DB_CART : DELETE (clear cart)
+UPLOAD -[#22C55E]-> DB_TRX : UPDATE bukti_bayar
+API_CANCEL -[#22C55E]-> DB_TRX : UPDATE ditolak
+RATING -[#22C55E]-> DB_RATING : INSERT
+RIWAYAT -[#22C55E]-> DB_TRX : SELECT by user
+
+' =====================
+' ADMIN FLOW — MERAH #EF4444
+' =====================
+ADMIN -[#EF4444]-> LOGIN_A
+ADMIN -[#EF4444]-> DASHBOARD
+ADMIN -[#EF4444]-> VALIDASI
+ADMIN -[#EF4444]-> ABSENSI
+ADMIN -[#EF4444]-> KELAS_MGMT
+
+' Admin CRUD kelas — merah
+KELAS_MGMT -[#EF4444]-> KELAS_ADD
+KELAS_MGMT -[#EF4444]-> KELAS_EDIT
+KELAS_MGMT -[#EF4444]-> KELAS_DEL
+
+' Admin → DB — merah
+VALIDASI -[#EF4444]-> DB_TRX : UPDATE status
+VALIDASI -[#EF4444]-> DB_ABSENSI : INSERT hadir
+VALIDASI -[#EF4444]-> DB_KELAS : UPDATE sisa_slot -1
+ABSENSI -[#EF4444]-> DB_ABSENSI : SELECT + UPDATE
+KELAS_ADD -[#EF4444]-> DB_KELAS : INSERT
+KELAS_EDIT -[#EF4444]-> DB_KELAS : UPDATE
+KELAS_DEL -[#EF4444]-> DB_KELAS : DELETE
+
+' =====================
+' SHARED / AUTH — KUNING #D4F900
+' =====================
+AUTH <.[#D4F900]. KATALOG : requireMember()
+AUTH <.[#D4F900]. KERANJANG : requireMember()
+AUTH <.[#D4F900]. CHECKOUT : requireMember()
+AUTH <.[#D4F900]. UPLOAD : requireMember()
+AUTH <.[#D4F900]. RIWAYAT : requireMember()
+AUTH <.[#D4F900]. RATING : requireMember()
+AUTH <.[#D4F900]. DASHBOARD : requireAdmin()
+AUTH <.[#D4F900]. VALIDASI : requireAdmin()
+AUTH <.[#D4F900]. ABSENSI : requireAdmin()
+AUTH <.[#D4F900]. KELAS_MGMT : requireAdmin()
+
+DB_CONFIG -[#D4F900]-> AUTH
+HEADER <.[#D4F900]. KATALOG : include
+HEADER <.[#D4F900]. DASHBOARD : include
+
+' DB Config → DB tables — ungu #A78BFA
+DB_CONFIG -[#A78BFA]-> DB_USERS : PDO
+DB_CONFIG -[#A78BFA]-> DB_KELAS : PDO
+DB_CONFIG -[#A78BFA]-> DB_CART : PDO
+DB_CONFIG -[#A78BFA]-> DB_TRX : PDO
+DB_CONFIG -[#A78BFA]-> DB_DETAIL : PDO
+DB_CONFIG -[#A78BFA]-> DB_ABSENSI : PDO
+DB_CONFIG -[#A78BFA]-> DB_RATING : PDO
+
+' Assets — abu #94A3B8
+KATALOG -[#94A3B8]-> CSS : <link>
+KATALOG -[#94A3B8]-> JS : <script>
+KATALOG -[#94A3B8]-> IMAGES
+UPLOAD -[#94A3B8]-> UPLOADS_DIR : file_put_contents
+
+' =====================
+' NOTES
+' =====================
+note top of AUTH
+  <color:#D4F900>Session Management</color>
+  isLoggedIn() • requireLogin()
+  requireMember() • requireAdmin()
+  csrfToken() • validateCsrf()
+  setFlash() • getFlash()
+end note
+
+note bottom of DB_TRX
+  <color:#EF4444>Status Flow</color>
+  pending → tervalidasi
+  pending → ditolak
+end note
+
+note right of JS
+  <color:#22C55E>AJAX Endpoints</color>
+  Response: JSON
+  {success, message, count}
+end note
+
+@enduml

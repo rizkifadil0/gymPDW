@@ -1,0 +1,134 @@
+@startuml 03_Admin_Flow
+!theme plain
+skinparam backgroundColor #0D0D0D
+skinparam defaultFontColor #E5E5E5
+skinparam defaultFontName Inter
+skinparam defaultFontSize 13
+
+skinparam package {
+  BackgroundColor #1A1A1A
+  BorderColor #2a2a2a
+  FontColor #EF4444
+  FontStyle bold
+}
+skinparam component {
+  BackgroundColor #1E1E1E
+  BorderColor #EF4444
+  FontColor #E5E5E5
+  RoundCorner 8
+}
+skinparam database {
+  BackgroundColor #1A1A1A
+  BorderColor #A78BFA
+  FontColor #A78BFA
+}
+skinparam actor {
+  BorderColor #EF4444
+  BackgroundColor #1A1A1A
+  FontColor #EF4444
+}
+skinparam arrow {
+  FontSize 11
+  FontColor #888888
+}
+
+title <color:#EF4444>FITZONE</color> — 03 Admin Flow
+
+actor "<color:#EF4444>Admin</color>" as ADMIN
+
+' ── ENTRY ──
+package "🚪 Autentikasi" {
+  component "[login_admin.php]\nLogin Admin"  as LOGIN_A
+  component "[logout.php]\nLogout"            as LOGOUT
+}
+
+' ── DASHBOARD ──
+package "📊 Dashboard" {
+  component "[dashboard.php]\nStatistik:\nTotal Member · Kelas Aktif\nTransaksi Pending" as DASHBOARD
+}
+
+' ── VALIDASI ──
+package "✅ Validasi Pembayaran" {
+  component "[validasi.php]\nLihat Bukti Bayar\nApprove / Reject" as VALIDASI
+}
+
+' ── ABSENSI ──
+package "📋 Absensi" {
+  component "[absensi.php]\nLaporan Kehadiran\nFilter per Kelas\nToggle Hadir/Tidak" as ABSENSI
+}
+
+' ── MANAJEMEN KELAS ──
+package "🏋️ Manajemen Kelas" {
+  component "[kelas/index.php]\nDaftar Semua Kelas" as KELAS_LIST
+  component "[kelas/tambah.php]\nTambah Kelas Baru"  as KELAS_ADD
+  component "[kelas/edit.php]\nEdit Data Kelas"      as KELAS_EDIT
+  component "[kelas/hapus.php]\nHapus Kelas"         as KELAS_DEL
+}
+
+' ── DATABASE ──
+database "🗄️ MySQL" {
+  component "transaksi\n(pending→tervalidasi→ditolak)" as DB_TRX
+  component "absensi\n(hadir|tidak_hadir)"             as DB_ABSENSI
+  component "kelas\n(sisa_slot, status)"               as DB_KELAS
+  component "detail_transaksi"                          as DB_DETAIL
+  component "users"                                     as DB_USERS
+}
+
+' ── SHARED ──
+package "🔐 Auth Guard" {
+  component "[auth.php]\nrequireAdmin()" as AUTH
+}
+
+' ── ARROWS ──
+ADMIN -[#EF4444]-> LOGIN_A
+LOGIN_A -[#EF4444]-> DASHBOARD : redirect setelah login
+
+ADMIN -[#EF4444]-> DASHBOARD
+ADMIN -[#EF4444]-> VALIDASI
+ADMIN -[#EF4444]-> ABSENSI
+ADMIN -[#EF4444]-> KELAS_LIST
+ADMIN -[#EF4444]-> LOGOUT
+
+KELAS_LIST -[#EF4444]-> KELAS_ADD
+KELAS_LIST -[#EF4444]-> KELAS_EDIT
+KELAS_LIST -[#EF4444]-> KELAS_DEL
+
+' Auth guard
+AUTH <.[#D4F900]. DASHBOARD
+AUTH <.[#D4F900]. VALIDASI
+AUTH <.[#D4F900]. ABSENSI
+AUTH <.[#D4F900]. KELAS_LIST
+
+' DB interactions
+DASHBOARD -[#A78BFA]-> DB_USERS   : COUNT member
+DASHBOARD -[#A78BFA]-> DB_KELAS   : COUNT aktif
+DASHBOARD -[#A78BFA]-> DB_TRX     : COUNT pending
+
+VALIDASI  -[#A78BFA]-> DB_TRX     : SELECT pending + bukti
+VALIDASI  -[#A78BFA]-> DB_TRX     : UPDATE status (approve/reject)
+VALIDASI  -[#A78BFA]-> DB_ABSENSI : INSERT hadir (saat approve)
+VALIDASI  -[#A78BFA]-> DB_KELAS   : UPDATE sisa_slot -1 (saat approve)
+VALIDASI  -[#A78BFA]-> DB_DETAIL  : SELECT items transaksi
+
+ABSENSI   -[#A78BFA]-> DB_ABSENSI : SELECT per kelas
+ABSENSI   -[#A78BFA]-> DB_ABSENSI : UPDATE hadir/tidak_hadir
+
+KELAS_ADD  -[#A78BFA]-> DB_KELAS  : INSERT
+KELAS_EDIT -[#A78BFA]-> DB_KELAS  : UPDATE
+KELAS_DEL  -[#A78BFA]-> DB_KELAS  : DELETE
+
+note right of VALIDASI
+  <color:#EF4444>Saat Approve:</color>
+  1. UPDATE transaksi → tervalidasi
+  2. INSERT absensi (status: hadir)
+  3. UPDATE kelas sisa_slot - 1
+end note
+
+note right of ABSENSI
+  <color:#EF4444>Filter:</color>
+  Bisa filter per kelas
+  Toggle hadir ↔ tidak_hadir
+  Bisa Print laporan
+end note
+
+@enduml

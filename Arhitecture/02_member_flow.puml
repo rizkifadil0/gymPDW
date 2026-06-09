@@ -1,0 +1,127 @@
+@startuml 02_Member_Flow
+!theme plain
+skinparam backgroundColor #0D0D0D
+skinparam defaultFontColor #E5E5E5
+skinparam defaultFontName Inter
+skinparam defaultFontSize 13
+
+skinparam package {
+  BackgroundColor #1A1A1A
+  BorderColor #2a2a2a
+  FontColor #22C55E
+  FontStyle bold
+}
+skinparam component {
+  BackgroundColor #1E1E1E
+  BorderColor #22C55E
+  FontColor #E5E5E5
+  RoundCorner 8
+}
+skinparam database {
+  BackgroundColor #1A1A1A
+  BorderColor #A78BFA
+  FontColor #A78BFA
+}
+skinparam actor {
+  BorderColor #22C55E
+  BackgroundColor #1A1A1A
+  FontColor #22C55E
+}
+skinparam arrow {
+  FontSize 11
+  FontColor #888888
+}
+
+title <color:#22C55E>FITZONE</color> — 02 Member Flow
+
+actor "<color:#22C55E>Member</color>" as MEMBER
+
+' ── ENTRY POINT ──
+package "🚪 Autentikasi" {
+  component "[register.php]\nDaftar Akun Baru" as REGISTER
+  component "[login_member.php]\nLogin Member"    as LOGIN
+  component "[logout.php]\nLogout"                as LOGOUT
+}
+
+' ── BROWSE ──
+package "🔍 Katalog" {
+  component "[katalog.php]\nLihat & Filter Kelas\n(intensitas: low/medium/high)" as KATALOG
+}
+
+' ── CART ──
+package "🛒 Keranjang" {
+  component "[keranjang.php]\nLihat Keranjang"       as KERANJANG
+  component "[api/cart_add.php]\nAJAX: Tambah Kelas" as CART_ADD
+  component "[api/cart_remove.php]\nAJAX: Hapus Kelas" as CART_REM
+}
+
+' ── TRANSAKSI ──
+package "💳 Transaksi" {
+  component "[checkout.php]\nCheckout\n→ buat transaksi pending" as CHECKOUT
+  component "[upload_bukti.php]\nUpload Bukti Bayar\n→ status: menunggu validasi" as UPLOAD
+  component "[api/cancel_booking.php]\nAJAX: Batalkan Booking" as CANCEL
+}
+
+' ── PASCA BOOKING ──
+package "📋 Pasca Booking" {
+  component "[riwayat.php]\nRiwayat Transaksi" as RIWAYAT
+  component "[rating.php]\nBeri Rating & Ulasan\n(1–5 bintang)" as RATING
+}
+
+' ── DATABASE ──
+database "🗄️ MySQL" {
+  component "keranjang" as DB_CART
+  component "transaksi\n(pending→tervalidasi→ditolak)" as DB_TRX
+  component "detail_transaksi" as DB_DETAIL
+  component "rating" as DB_RATING
+  component "kelas\n(sisa_slot)" as DB_KELAS
+}
+
+' ── SHARED ──
+package "🔐 Auth Guard" {
+  component "[auth.php]\nrequireMember()" as AUTH
+}
+
+' ── MEMBER ARROWS ──
+MEMBER -[#22C55E]-> REGISTER
+MEMBER -[#22C55E]-> LOGIN
+LOGIN  -[#22C55E]-> KATALOG   : redirect setelah login
+
+KATALOG  -[#22C55E]-> CART_ADD   : klik "Tambah"
+KATALOG  -[#22C55E]-> KERANJANG  : lihat isi keranjang
+KERANJANG -[#22C55E]-> CART_REM  : klik "Hapus"
+KERANJANG -[#22C55E]-> CHECKOUT  : klik "Checkout"
+
+CHECKOUT -[#22C55E]-> UPLOAD   : setelah transaksi dibuat
+RIWAYAT  -[#22C55E]-> CANCEL   : klik "Batalkan"
+RIWAYAT  -[#22C55E]-> RATING   : kelas selesai → beri ulasan
+MEMBER   -[#22C55E]-> LOGOUT
+
+' Auth guard
+AUTH <.[#D4F900]. KATALOG
+AUTH <.[#D4F900]. KERANJANG
+AUTH <.[#D4F900]. CHECKOUT
+AUTH <.[#D4F900]. UPLOAD
+AUTH <.[#D4F900]. RIWAYAT
+AUTH <.[#D4F900]. RATING
+
+' DB interactions
+CART_ADD  -[#A78BFA]-> DB_CART   : INSERT
+CART_REM  -[#A78BFA]-> DB_CART   : DELETE
+CHECKOUT  -[#A78BFA]-> DB_TRX    : INSERT pending
+CHECKOUT  -[#A78BFA]-> DB_DETAIL : INSERT items
+CHECKOUT  -[#A78BFA]-> DB_CART   : DELETE (clear cart)
+UPLOAD    -[#A78BFA]-> DB_TRX    : UPDATE bukti_bayar
+CANCEL    -[#A78BFA]-> DB_TRX    : UPDATE ditolak
+RIWAYAT   -[#A78BFA]-> DB_TRX    : SELECT by user
+RATING    -[#A78BFA]-> DB_RATING : INSERT
+KATALOG   -[#A78BFA]-> DB_KELAS  : SELECT aktif + avg rating
+
+note bottom of DB_TRX
+  <color:#EF4444>Status Flow</color>
+  pending
+  → tervalidasi (oleh Admin)
+  → ditolak (oleh Admin / cancel)
+end note
+
+@enduml

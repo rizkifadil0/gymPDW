@@ -1,0 +1,96 @@
+@startuml
+left to right direction
+
+skinparam usecase {
+  BackgroundColor #EFF6FF
+  BorderColor #3B82F6
+  ArrowColor #EF4444
+}
+skinparam actor {
+  BorderColor #1E293B
+  BackgroundColor #F8FAFC
+}
+
+actor "Anggota" as anggota
+actor "Administrator" as admin
+actor "Instruktur" as instruktur
+
+rectangle "Sistem Manajemen Kelas Gym" {
+
+  ' === AUTH ===
+  usecase "Register" as REGISTER
+  usecase "Login" as LOGIN
+  usecase "Logout" as LOGOUT
+
+  ' === ANGGOTA ===
+  usecase "Melihat Katalog Kelas" as UC1
+  usecase "Filter Kategori Latihan" as UC2
+
+  usecase "Mengelola Keranjang Kelas" as UC3
+  usecase "Menambah Kelas ke Keranjang" as UC3A
+  usecase "Menghapus Kelas dari Keranjang" as UC3B
+
+  usecase "Checkout Pendaftaran" as UC4
+  usecase "Mengunggah Bukti Pembayaran" as UC5
+  usecase "Membatalkan Kehadiran Kelas" as UC6
+  usecase "Memberikan Ulasan Instruktur" as UC7
+
+  ' === ADMIN ===
+  usecase "Mengelola Data Master Gym" as UC8
+  usecase "Menambah Data Gym" as UC8A
+  usecase "Mengubah Data Gym" as UC8B
+  usecase "Menghapus Data Gym" as UC8C
+  usecase "Melihat Data Gym" as UC8D
+
+  usecase "Memvalidasi Pembayaran Anggota" as UC9
+  usecase "Mencetak Laporan Absensi" as UC10
+
+  ' === INSTRUKTUR ===
+  usecase "Melihat Daftar Peserta Kelas" as UC11
+}
+
+' Anggota
+anggota -- REGISTER
+anggota -- UC1
+anggota -- UC3
+anggota -- UC4
+anggota -- UC5
+anggota -- UC6
+anggota -- UC7
+
+' Admin
+admin -- UC8
+admin -- UC9
+admin -- UC10
+
+' Instruktur
+instruktur -- UC11
+
+' Extend Katalog
+UC1 <.. UC2 : <<extend>>
+
+' Extend Keranjang
+UC3 <.. UC3A : <<extend>>
+UC3 <.. UC3B : <<extend>>
+
+' Extend CRUD Gym
+UC8 <.. UC8A : <<extend>>
+UC8 <.. UC8B : <<extend>>
+UC8 <.. UC8C : <<extend>>
+UC8 <.. UC8D : <<extend>>
+
+' Include Login
+UC3 ..> LOGIN : <<include>>
+UC4 ..> LOGIN : <<include>>
+UC5 ..> LOGIN : <<include>>
+UC6 ..> LOGIN : <<include>>
+UC7 ..> LOGIN : <<include>>
+UC8 ..> LOGIN : <<include>>
+UC9 ..> LOGIN : <<include>>
+UC10 ..> LOGIN : <<include>>
+UC11 ..> LOGIN : <<include>>
+
+' Logout
+LOGIN ..> LOGOUT : <<include>>
+
+@enduml

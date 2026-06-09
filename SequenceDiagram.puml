@@ -1,0 +1,116 @@
+@startuml
+title Sequence Diagram - Sistem Manajemen Kelas Gym
+
+actor Anggota
+actor Administrator
+actor Instruktur
+
+boundary "Web App / UI" as UI
+control "Backend" as BACKEND
+database "MySQL Database" as DB
+
+== Register ==
+Anggota -> UI : Isi form register
+UI -> BACKEND : submitRegister()
+BACKEND -> DB : Simpan data anggota
+DB --> BACKEND : sukses
+BACKEND --> UI : Register berhasil
+UI --> Anggota : Akun berhasil dibuat
+
+== Login ==
+Anggota -> UI : Input email & password
+UI -> BACKEND : login()
+BACKEND -> DB : Validasi akun
+DB --> BACKEND : valid
+BACKEND --> UI : Login sukses
+UI --> Anggota : Dashboard anggota
+
+== Melihat Katalog Kelas ==
+Anggota -> UI : Buka katalog kelas
+UI -> BACKEND : getClassList()
+BACKEND -> DB : Ambil data kelas
+DB --> BACKEND : Data kelas
+BACKEND --> UI : Tampilkan katalog
+UI --> Anggota : Daftar kelas tampil
+
+== Filter Kategori ==
+Anggota -> UI : Pilih kategori
+UI -> BACKEND : filterClass()
+BACKEND -> DB : Query kategori
+DB --> BACKEND : Hasil filter
+BACKEND --> UI : Tampilkan hasil
+UI --> Anggota : Data terfilter
+
+== Kelola Keranjang ==
+Anggota -> UI : Tambah/Hapus kelas
+UI -> BACKEND : updateCart()
+BACKEND -> DB : Simpan perubahan cart
+DB --> BACKEND : sukses
+BACKEND --> UI : Cart diperbarui
+UI --> Anggota : Keranjang updated
+
+== Checkout ==
+Anggota -> UI : Checkout kelas
+UI -> BACKEND : processCheckout()
+BACKEND -> DB : Hitung total biaya
+DB --> BACKEND : Total pembayaran
+BACKEND --> UI : Ringkasan checkout
+UI --> Anggota : Total tampil
+
+== Upload Bukti Pembayaran ==
+Anggota -> UI : Upload bukti transfer
+UI -> BACKEND : uploadPaymentProof()
+BACKEND -> DB : Simpan bukti pembayaran
+DB --> BACKEND : sukses
+BACKEND --> UI : Menunggu validasi
+UI --> Anggota : Upload berhasil
+
+== Validasi Pembayaran ==
+Administrator -> UI : Validasi pembayaran
+UI -> BACKEND : validatePayment()
+BACKEND -> DB : Update status pembayaran
+DB --> BACKEND : sukses
+BACKEND --> UI : Pembayaran tervalidasi
+UI --> Administrator : Validasi berhasil
+
+== CRUD Data Gym ==
+Administrator -> UI : Kelola data gym
+UI -> BACKEND : manageGym()
+BACKEND -> DB : CRUD data gym
+DB --> BACKEND : sukses
+BACKEND --> UI : Data diperbarui
+UI --> Administrator : CRUD berhasil
+
+== Cetak Laporan ==
+Administrator -> UI : Cetak laporan absensi
+UI -> BACKEND : generateReport()
+BACKEND -> DB : Ambil data absensi
+DB --> BACKEND : Data laporan
+BACKEND --> UI : File laporan
+UI --> Administrator : Laporan tampil
+
+== Melihat Peserta ==
+Instruktur -> UI : Lihat peserta kelas
+UI -> BACKEND : getParticipants()
+BACKEND -> DB : Ambil data peserta
+DB --> BACKEND : Data peserta
+BACKEND --> UI : Tampilkan peserta
+UI --> Instruktur : Daftar peserta tampil
+
+== Pembatalan Kelas ==
+Anggota -> UI : Batalkan kelas
+UI -> BACKEND : cancelClass()
+BACKEND -> DB : Update pembatalan
+DB --> BACKEND : sukses
+BACKEND --> UI : Pembatalan berhasil
+UI --> Anggota : Notifikasi pembatalan
+
+== Review Instruktur ==
+Anggota -> UI : Beri ulasan
+UI -> BACKEND : submitReview()
+BACKEND -> DB : Simpan review
+DB --> BACKEND : sukses
+BACKEND --> UI : Review tersimpan
+UI --> Anggota : Ulasan berhasil
+
+@enduml

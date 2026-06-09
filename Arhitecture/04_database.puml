@@ -1,0 +1,131 @@
+@startuml 04_Database
+hide circle
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #111111
+skinparam defaultFontName Inter
+skinparam defaultFontSize 12
+
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #6D28D9
+  FontColor #111111
+  HeaderBackgroundColor #6D28D9
+  HeaderFontColor #FFFFFF
+}
+skinparam arrow {
+  Color #6D28D9
+  FontColor #374151
+  FontSize 10
+}
+
+title FITZONE — 04 Database Schema & Relasi
+
+entity "**users**" as users {
+  * id          : INT (PK)
+  --
+  nama          : VARCHAR(100)
+  email         : VARCHAR(100) UNIQUE
+  password      : VARCHAR(255)
+  role          : ENUM(member, admin)
+  created_at    : TIMESTAMP
+}
+
+entity "**kelas**" as kelas {
+  * id           : INT (PK)
+  --
+  nama_kelas     : VARCHAR(100)
+  jenis_olahraga : VARCHAR(50)
+  instruktur     : VARCHAR(100)
+  hari           : VARCHAR(20)
+  jam_mulai      : TIME
+  jam_selesai    : TIME
+  kuota          : INT
+  sisa_slot      : INT
+  harga          : INT
+  intensitas     : ENUM(low,medium,high)
+  status         : ENUM(aktif,nonaktif)
+}
+
+entity "**keranjang**" as keranjang {
+  * id         : INT (PK)
+  --
+  user_id      : INT (FK → users)
+  kelas_id     : INT (FK → kelas)
+  created_at   : TIMESTAMP
+  --
+  UNIQUE(user_id, kelas_id)
+}
+
+entity "**transaksi**" as transaksi {
+  * id          : INT (PK)
+  --
+  user_id       : INT (FK → users)
+  total_harga   : INT
+  status        : ENUM(pending, tervalidasi, ditolak)
+  bukti_bayar   : VARCHAR(255)
+  created_at    : TIMESTAMP
+}
+
+entity "**detail_transaksi**" as detail {
+  * id           : INT (PK)
+  --
+  transaksi_id   : INT (FK → transaksi)
+  kelas_id       : INT (FK → kelas)
+  harga_satuan   : INT
+}
+
+entity "**absensi**" as absensi {
+  * id           : INT (PK)
+  --
+  transaksi_id   : INT (FK → transaksi)
+  user_id        : INT (FK → users)
+  kelas_id       : INT (FK → kelas)
+  status         : ENUM(hadir, tidak_hadir)
+}
+
+entity "**rating**" as rating {
+  * id         : INT (PK)
+  --
+  user_id      : INT (FK → users)
+  kelas_id     : INT (FK → kelas)
+  instruktur   : VARCHAR(100)
+  nilai        : INT (1-5)
+  komentar     : TEXT
+  created_at   : TIMESTAMP
+  --
+  UNIQUE(user_id, kelas_id)
+}
+
+' RELASI
+users     ||--o{ keranjang  : "punya cart"
+users     ||--o{ transaksi  : "punya transaksi"
+users     ||--o{ absensi    : "punya absensi"
+users     ||--o{ rating     : "bisa rating"
+
+kelas     ||--o{ keranjang  : "ada di cart"
+kelas     ||--o{ detail     : "ada di detail"
+kelas     ||--o{ absensi    : "punya absensi"
+kelas     ||--o{ rating     : "dapat rating"
+
+transaksi ||--o{ detail     : "punya item"
+transaksi ||--o{ absensi    : "generate absensi"
+
+note right of transaksi
+  Status Flow:
+  pending
+    -> tervalidasi (Admin approve)
+    -> ditolak     (Admin reject)
+
+  Saat tervalidasi:
+  - INSERT absensi (status: hadir)
+  - UPDATE kelas.sisa_slot - 1
+end note
+
+note right of rating
+  Constraint:
+  1 user hanya bisa
+  rating 1x per kelas
+  (UNIQUE user_id + kelas_id)
+end note
+
+@enduml

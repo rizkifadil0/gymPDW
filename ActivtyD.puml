@@ -1,0 +1,80 @@
+@startuml
+title Activity Diagram Sistem Manajemen Kelas Gym
+
+start
+
+:User membuka sistem;
+
+if (Sudah punya akun?) then (Tidak)
+  :Registrasi akun;
+endif
+
+:Login ke sistem;
+
+if (Login berhasil?) then (Ya)
+
+  if (Role = Anggota) then (Ya)
+
+    :Melihat katalog kelas;
+
+    if (Filter kategori?) then (Ya)
+      :Filter kategori latihan;
+    endif
+
+    :Memilih kelas;
+
+    if (Tambah ke keranjang?) then (Ya)
+      :Menambahkan kelas ke keranjang;
+    endif
+
+    if (Hapus kelas dari keranjang?) then (Ya)
+      :Menghapus kelas dari keranjang;
+    endif
+
+    :Checkout pendaftaran;
+    :Upload bukti pembayaran;
+
+    if (Ingin membatalkan kelas?) then (Ya)
+      :Membatalkan kehadiran kelas;
+    endif
+
+    if (Memberikan ulasan?) then (Ya)
+      :Input rating dan komentar;
+      :Simpan ulasan instruktur;
+    endif
+
+  elseif (Role = Instruktur)
+
+    :Melihat daftar peserta kelas;
+    
+
+  elseif (Role = Administrator)
+
+    :Memvalidasi pembayaran anggota;
+
+    :Mencetak laporan absensi;
+
+    :Mengelola data gym;
+
+    if (Tambah data gym?) then (Ya)
+      :Menambah data gym;
+    endif
+
+    if (Ubah data gym?) then (Ya)
+      :Mengubah data gym;
+    endif
+
+    if (Hapus data gym?) then (Ya)
+      :Menghapus data gym;
+    endif
+
+  endif
+
+  :Logout;
+
+else (Tidak)
+  :Tampilkan pesan login gagal;
+endif
+
+stop
+@enduml

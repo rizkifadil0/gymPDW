@@ -1,0 +1,110 @@
+@startuml 01_Overview
+!theme plain
+skinparam backgroundColor #0D0D0D
+skinparam defaultFontColor #E5E5E5
+skinparam defaultFontName Inter
+skinparam defaultFontSize 13
+
+skinparam package {
+  BackgroundColor #1A1A1A
+  BorderColor #2a2a2a
+  FontColor #D4F900
+  FontStyle bold
+}
+skinparam component {
+  BackgroundColor #1E1E1E
+  BorderColor #3B82F6
+  FontColor #E5E5E5
+  RoundCorner 8
+}
+skinparam database {
+  BackgroundColor #1A1A1A
+  BorderColor #D4F900
+  FontColor #D4F900
+}
+skinparam actor {
+  BorderColor #888888
+  BackgroundColor #1A1A1A
+  FontColor #E5E5E5
+}
+skinparam arrow {
+  FontSize 11
+  FontColor #888888
+}
+
+title <color:#D4F900>FITZONE</color> — 01 System Overview
+
+legend top right
+  |= Warna |= Keterangan |
+  |<back:#22C55E>   </back>| Member |
+  |<back:#EF4444>   </back>| Admin |
+  |<back:#D4F900>   </back>| Shared / Auth |
+  |<back:#A78BFA>   </back>| Database |
+endlegend
+
+' ── ACTORS ──
+actor "<color:#22C55E>Member</color>" as MEMBER
+actor "<color:#EF4444>Admin</color>"  as ADMIN
+
+' ── LAYER 1: PUBLIC ──
+package "🌐 Public Pages" {
+  component "Landing\nRegister\nLogin" as PUBLIC
+}
+
+' ── LAYER 2: APP ──
+package "📄 Member Pages\n/member" {
+  component "Katalog · Keranjang\nCheckout · Upload Bukti\nRiwayat · Rating" as MEMBER_PAGES
+}
+
+package "🔧 Admin Pages\n/admin" {
+  component "Dashboard · Validasi\nAbsensi · Manajemen Kelas" as ADMIN_PAGES
+}
+
+package "⚡ REST API\n/api" {
+  component "cart_add\ncart_remove\ncancel_booking" as API
+}
+
+' ── LAYER 3: SHARED ──
+package "🔐 Shared /includes" {
+  component "[auth.php]\nSession · CSRF · Role Guard" as AUTH
+  component "[header.php]\nNavbar · Flash Message"    as HEADER
+}
+
+package "⚙️ Config" {
+  component "[database.php]\nPDO MySQL Connection" as DB_CONFIG
+}
+
+' ── LAYER 4: ASSETS ──
+package "📦 Static Assets /assets" {
+  component "style.css · main.js\nimages · uploads/" as ASSETS
+}
+
+' ── LAYER 5: DATABASE ──
+database "🗄️ MySQL\ngym_booking" {
+  component "users · kelas · keranjang\ntransaksi · detail_transaksi\nabsensi · rating" as DB_ALL
+}
+
+' ── ARROWS ──
+MEMBER  -[#22C55E]->  PUBLIC        : akses
+MEMBER  -[#22C55E]->  MEMBER_PAGES  : browsing & booking
+MEMBER  -[#22C55E]->  API           : AJAX
+
+ADMIN   -[#EF4444]->  PUBLIC        : login
+ADMIN   -[#EF4444]->  ADMIN_PAGES   : kelola sistem
+
+PUBLIC        -[#D4F900]->  AUTH
+MEMBER_PAGES  -[#D4F900]->  AUTH   : requireMember()
+ADMIN_PAGES   -[#D4F900]->  AUTH   : requireAdmin()
+MEMBER_PAGES  -[#D4F900]->  HEADER : include
+ADMIN_PAGES   -[#D4F900]->  HEADER : include
+
+DB_CONFIG -[#D4F900]-> AUTH
+
+MEMBER_PAGES  -[#A78BFA]->  DB_ALL : PDO query
+ADMIN_PAGES   -[#A78BFA]->  DB_ALL : PDO query
+API           -[#A78BFA]->  DB_ALL : PDO query
+DB_CONFIG     -[#A78BFA]->  DB_ALL : koneksi
+
+MEMBER_PAGES  -[#94A3B8]->  ASSETS : CSS · JS · Images
+
+@enduml
